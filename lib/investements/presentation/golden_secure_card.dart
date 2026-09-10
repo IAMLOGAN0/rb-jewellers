@@ -308,6 +308,13 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
   final TextEditingController _amountController = TextEditingController();
   bool result = false;
 
+  bool get _isAmountValid {
+    final text = _amountController.text.trim();
+    if (text.isEmpty) return false;
+    final amount = double.tryParse(text);
+    return amount != null && amount >= 1000;
+  }
+
   @override
   void initState() {
     _amountController.text = '';
@@ -467,21 +474,20 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                       errorStyle: smallText.copyWith(color: Colors.red),
                       hintText: 'Enter Amount',
                       onChangedCallBack: (v) {
-                        if ((double.tryParse(v) ?? 0) >= 1000) {
-                          double? amountEntered =
-                              double.tryParse(_amountController.text);
+                        final enteredAmount =
+                            double.tryParse(v.trim()) ?? 0;
+                        if (enteredAmount >= 1000) {
                           double? goldPrice =
                               double.tryParse(state.goldPrice.price22);
-                          if (amountEntered != null &&
-                              amountEntered >= 1000 &&
-                              goldPrice != null) {
-                            goldWt = amountEntered / goldPrice;
-                            setState(() {});
+                          if (goldPrice != null && goldPrice > 0) {
+                            goldWt = enteredAmount / goldPrice;
+                          } else {
+                            goldWt = 0.0;
                           }
                         } else {
                           goldWt = 0.0;
-                          setState(() {});
                         }
+                        setState(() {});
                       },
                       validateCallBack: (v) {
                         if (v != null &&
@@ -521,11 +527,12 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                         widget.myInvestment.status != 'Closed' &&
                         widget.myInvestment.status != 'Matured')
                       AppButtonWidget(
+                          isEnabled: _isAmountValid,
                           onTap: () {
-                            // if (_amountController.text.isEmpty) {
-                            //   toastMessage('Enter a valid amount');
-                            //   return;
-                            // }
+                            if (!_isAmountValid) {
+                              toastMessage('Minimum amount should be 1000');
+                              return;
+                            }
 
                             // Show Bottom Sheet for Payment Method Selection
                             showPaymentSelectionBottomSheet(
@@ -540,6 +547,9 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                                       ),
                                     );
                                 _amountController.clear();
+                                setState(() {
+                                  goldWt = 0.0;
+                                });
                               },
                               onPayOnStore: () {
                                 context.read<InvestmentBloc>().add(
@@ -559,6 +569,9 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                                     );
                                 // FocusScope.of(context).unfocus();
                                 _amountController.clear();
+                                setState(() {
+                                  goldWt = 0.0;
+                                });
                                 toastMessage(
                                     'Please visit the store to make the payment.');
                               },

@@ -28,19 +28,23 @@ class AppButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveColor =
+        isEnabled ? (color ?? secondaryColor) : Colors.grey.shade400;
     return MaterialButton(
       onPressed: isEnabled ? onTap : null,
       shape: RoundedRectangleBorder(
           side: enableBorder
-              ? BorderSide(color: primaryAccentColor)
+              ? BorderSide(
+                  color: isEnabled ? primaryAccentColor : Colors.transparent)
               : BorderSide.none,
           borderRadius: BorderRadius.circular(borderRadius ?? 10)),
-      color: color ?? secondaryColor,
+      color: effectiveColor,
+      disabledColor: Colors.grey.shade400,
       splashColor: primaryColor,
       padding: EdgeInsets.zero,
       child: Ink(
         decoration: BoxDecoration(
-          color: color ?? secondaryColor,
+          color: effectiveColor,
           borderRadius: BorderRadius.circular(borderRadius ?? 10),
           // gradient: color != null
           //     ? null
@@ -60,7 +64,9 @@ class AppButtonWidget extends StatelessWidget {
               style: textStyle ??
                   largeTextBold.copyWith(
                       fontWeight: FontWeight.w900,
-                      color: buttonTextColor ?? textColorLight),
+                      color: isEnabled
+                          ? (buttonTextColor ?? textColorLight)
+                          : Colors.white.withOpacity(0.85)),
             ),
           ),
         ),

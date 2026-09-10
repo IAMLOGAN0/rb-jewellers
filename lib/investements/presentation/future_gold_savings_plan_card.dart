@@ -277,6 +277,18 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
   final TextEditingController _amountController = TextEditingController();
   bool result = false;
 
+  bool get _isAmountValid {
+    final text = _amountController.text.trim();
+    if (text.isEmpty) return false;
+    final amount = double.tryParse(text);
+    if (amount == null || amount <= 0) return false;
+    if (widget.myInvestment.isGoldPriceBooked &&
+        amount > widget.myInvestment.balanceAmount) {
+      return false;
+    }
+    return true;
+  }
+
   @override
   void initState() {
     if (widget.myInvestment.balanceAmount != 0.0) {
@@ -328,6 +340,9 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                       textStyle: largeTextDark,
                       errorStyle: smallText.copyWith(color: Colors.red),
                       hintText: 'Enter Amount',
+                      onChangedCallBack: (v) {
+                        setState(() {});
+                      },
                       validateCallBack: (v) {
                         if (widget.myInvestment.isGoldPriceBooked &&
                             v != null &&
@@ -360,8 +375,10 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                         widget.myInvestment.status != 'Closed' &&
                         widget.myInvestment.status != 'Matured')
                       AppButtonWidget(
+                          isEnabled: _isAmountValid,
                           onTap: () {
-                            if (_amountController.text.isEmpty) {
+                            if (!_isAmountValid ||
+                                _amountController.text.isEmpty) {
                               toastMessage('Enter a valid amount');
                               return;
                             }
