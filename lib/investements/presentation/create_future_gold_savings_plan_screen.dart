@@ -603,7 +603,7 @@ class CreateFutureGoldSavingsPlanWidget extends StatelessWidget {
                 AppTextField(
                   autovalidateMode: state.showErrorMessages
                       ? AutovalidateMode.always
-                      : AutovalidateMode.disabled,
+                      : AutovalidateMode.onUserInteraction,
                   textInputType: const TextInputType.numberWithOptions(),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
@@ -612,21 +612,20 @@ class CreateFutureGoldSavingsPlanWidget extends StatelessWidget {
                   errorStyle: smallText.copyWith(color: Colors.red),
                   hintText: 'Enter Amount',
                   validateCallBack: (v) {
-                    return context
+                    final enteredAmount = v == null || v.trim().isEmpty
+                        ? context
                             .read<InvestmentBloc>()
                             .state
                             .futureGoldSavingsPlan
                             .amountPaid
-                            .isLowerThan(1000)
-                        ? 'Minimum Amount 1000'
-                        : context
-                                .read<InvestmentBloc>()
-                                .state
-                                .futureGoldSavingsPlan
-                                .amountPaid
-                                .isNegative
-                            ? 'Invalid Amount'
-                            : null;
+                        : double.tryParse(v.trim());
+                    if (enteredAmount == null || enteredAmount.isNegative) {
+                      return 'Invalid Amount';
+                    }
+                    if (enteredAmount < 1000) {
+                      return 'Minimum Amount 1000';
+                    }
+                    return null;
                   },
                   prefixWidget: Padding(
                     padding: const EdgeInsets.only(
@@ -642,8 +641,9 @@ class CreateFutureGoldSavingsPlanWidget extends StatelessWidget {
                   onChangedCallBack: (value) =>
                       context.read<InvestmentBloc>().add(
                             InvestmentEvent.futureGoldSavingsPlan(
-                              state.futureGoldSavingsPlan
-                                  .copyWith(amountPaid: double.parse(value)),
+                              state.futureGoldSavingsPlan.copyWith(
+                                  amountPaid:
+                                      double.tryParse(value.trim()) ?? 0.0),
                             ),
                           ),
                 ),
@@ -799,7 +799,12 @@ class CreateFutureGoldSavingsPlanWidget extends StatelessWidget {
                   ),
                 if (state.futureGoldSavingsPlan.isValid())
                   AppButtonWidget(
+                    isEnabled: state.futureGoldSavingsPlan.amountPaid >= 1000,
                     onTap: () async {
+                      if (state.futureGoldSavingsPlan.amountPaid < 1000) {
+                        toastMessage('Minimum Amount 1000');
+                        return;
+                      }
                       context.read<InvestmentBloc>().add(
                           const InvestmentEvent.createFutureGoldSavingsPlan());
                     },

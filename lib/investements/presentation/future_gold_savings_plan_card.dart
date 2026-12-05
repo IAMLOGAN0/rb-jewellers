@@ -277,6 +277,15 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
   final TextEditingController _amountController = TextEditingController();
   bool result = false;
 
+  double get _minPayableAmount {
+    if (widget.myInvestment.isGoldPriceBooked &&
+        widget.myInvestment.balanceAmount > 0 &&
+        widget.myInvestment.balanceAmount < 1000) {
+      return widget.myInvestment.balanceAmount;
+    }
+    return 1000.0;
+  }
+
   bool get _isAmountValid {
     final text = _amountController.text.trim();
     if (text.isEmpty) return false;
@@ -286,7 +295,7 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
         amount > widget.myInvestment.balanceAmount) {
       return false;
     }
-    return true;
+    return amount >= _minPayableAmount;
   }
 
   @override
@@ -344,12 +353,19 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                         setState(() {});
                       },
                       validateCallBack: (v) {
+                        if (v == null || v.trim().isEmpty) return null;
+                        final amount = double.tryParse(v.trim());
+                        if (amount == null) {
+                          return 'Enter a valid amount';
+                        }
                         if (widget.myInvestment.isGoldPriceBooked &&
-                            v != null &&
-                            v.isNotEmpty &&
-                            double.parse(v) >
-                                widget.myInvestment.balanceAmount) {
+                            amount > widget.myInvestment.balanceAmount) {
                           return 'Amount cannot be greater than balance amount';
+                        }
+                        if (amount < _minPayableAmount) {
+                          return _minPayableAmount == 1000.0
+                              ? 'Minimum amount should be 1000'
+                              : 'Minimum amount should be ${_minPayableAmount.toStringAsFixed(2)}';
                         }
                         return null;
                       },
@@ -377,13 +393,16 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                       AppButtonWidget(
                           isEnabled: _isAmountValid,
                           onTap: () {
-                            if (!_isAmountValid ||
-                                _amountController.text.isEmpty) {
-                              toastMessage('Enter a valid amount');
+                            final enteredAmount =
+                                double.tryParse(_amountController.text.trim());
+                            if (!_isAmountValid || enteredAmount == null) {
+                              toastMessage(_minPayableAmount == 1000.0
+                                  ? 'Minimum amount should be 1000'
+                                  : 'Enter a valid amount');
                               return;
                             }
                             if (widget.myInvestment.isGoldPriceBooked &&
-                                double.parse(_amountController.text) >
+                                enteredAmount >
                                     widget.myInvestment.balanceAmount) {
                               toastMessage(
                                   'Amount cannot be greater than balance amount');
@@ -397,17 +416,18 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                                       InvestmentEvent
                                           .payInstallmentOfFutureGoldSavingsPlan(
                                         widget.myInvestment,
-                                        _amountController.text,
+                                        _amountController.text.trim(),
                                       ),
                                     );
+                                _amountController.clear();
+                                setState(() {});
                               },
                               onPayOnStore: () {
                                 context.read<InvestmentBloc>().add(
                                       InvestmentEvent.payOnStore(PayOffline(
                                         id: '',
                                         planName: 'Gold Future Advance Plan',
-                                        amount: double.parse(
-                                            _amountController.text.toString()),
+                                        amount: enteredAmount,
                                         planId: widget.myInvestment.planId,
                                         userId: AppUser.uniqueId.getOrCrash(),
                                         createdAt:
@@ -419,6 +439,7 @@ class _PaymentsAndBookingsState extends State<PaymentsAndBookings> {
                                     );
                                 // FocusScope.of(context).unfocus();
                                 _amountController.clear();
+                                setState(() {});
                                 toastMessage(
                                     'Please visit the store to make the payment.');
                               },
